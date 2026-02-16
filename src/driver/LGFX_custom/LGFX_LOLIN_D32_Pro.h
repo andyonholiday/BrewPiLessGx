@@ -46,7 +46,7 @@ public:
       cfg.panel_height     =   320;
       cfg.offset_x         =     0;
       cfg.offset_y         =     0;
-      cfg.offset_rotation  =     0;
+      cfg.offset_rotation  =     1;
       cfg.dummy_read_pixel =     8;
       cfg.dummy_read_bits  =     1;
       cfg.readable         =  true;
