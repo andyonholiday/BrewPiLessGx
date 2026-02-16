@@ -14,6 +14,10 @@
 #include "LGFX_custom/conf_WT32SCO1-Plus.h"
 #endif
 
+#ifdef LOLIN_D32_PRO
+#include "LGFX_custom/LGFX_LOLIN_D32_Pro.h"
+#endif
+
 LGFX gfx;
 
 #ifdef __cplusplus

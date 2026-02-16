@@ -17,6 +17,13 @@
 #define actuatorPin1  21
 #endif
 
+#if LOLIN_D32_PRO
+#define oneWirePin    22
+#define PressureAdcPin  35
+#define actuatorPin1  21
+#define actuatorPin2  25
+#endif
+
 #if WT32SC01PLUS
 #define oneWirePin    11
 #define PressureAdcPin  10
