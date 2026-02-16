@@ -318,6 +318,15 @@ typedef struct _HumidityControlSettings{
 
 
 //####################################################
+// Quiet Hours
+typedef struct _QuietHoursSettings {
+    uint16_t startMinutes;  // minutes from midnight 0-1439
+    uint16_t endMinutes;    // minutes from midnight 0-1439
+    uint8_t  enabled;       // 0=off, 1=on
+    uint8_t  _padding[3];
+} QuietHoursSettings;  // 8 bytes
+
+//####################################################
 // whole structure
 struct Settings{
     SystemConfiguration syscfg; //0:156
@@ -345,6 +354,7 @@ struct Settings{
 #if EnableHumidityControlSupport
     HumidityControlSettings humidityControl;
 #endif
+    QuietHoursSettings quietHoursSettings;
 };
 
 
@@ -424,6 +434,10 @@ public:
     HumidityControlSettings* humidityControlSettings(void){ return & _data.humidityControl;}
 #endif
 
+    QuietHoursSettings *quietHoursSettings(void){ return &_data.quietHoursSettings; }
+    bool dejsonQuietHoursSettings(String json);
+    String jsonQuietHoursSettings(void);
+
 protected:
     Settings _data;
 
@@ -442,6 +456,7 @@ protected:
 #if EnableHumidityControlSupport
     void defaultHumidityControlSettings(void);
 #endif
+    void defaultQuietHoursSettings(void);
     void defaultMqttSetting(void);
 
     bool systemConfigurationSanity(void);
@@ -457,6 +472,7 @@ protected:
 #if EnableHumidityControlSupport
     bool humidityControlSettingsSanity(void);
 #endif
+    bool quietHoursSettingsSanity(void);
 
     bool mqttSettingSanity(void);
 

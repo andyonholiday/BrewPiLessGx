@@ -92,6 +92,8 @@ extern "C" {
 #include "PressureMonitor.h"
 #endif
 
+#include "QuietHours.h"
+
 #if SupportTiltHydrometer
 #include "BleTiltListener.h"
 #endif
@@ -197,6 +199,7 @@ extern "C" {
 #endif
 
 #define HUMIDITY_CONTROL_PATH "/rh"
+#define QUIET_HOURS_PATH "/quiethours"
 
 #if HOMEKIT_ENABLED
 #define HOMEKIT_RESTART_PAIRING_PATH "/homekit_pair"
@@ -660,6 +663,7 @@ public:
 			+ String(",\"fridgeSet\":") + TEMPorNull(fridgeSet)
 			+ String(",\"fridgeTemp\":") + TEMPorNull(fridgeTemp)
 			+ String(",\"roomTemp\":") + TEMPorNull(roomTemp)
+			+ String(",\"qh\":") + String(isQuietHoursActive() ? 1 : 0)
 			+String("}");
 			request->send(200,ApplicationJsonType,json);
 		}
@@ -785,6 +789,27 @@ public:
 			}
 		}
 		#endif
+		else if(request->url() == QUIET_HOURS_PATH){
+			if(request->method() == HTTP_GET){
+				String json = theSettings.jsonQuietHoursSettings();
+				// inject active status: replace trailing } with ,"active":X}
+				json.remove(json.length()-1);
+				json += String(",\"active\":") + String(isQuietHoursActive() ? 1 : 0) + String("}");
+				request->send(200,ApplicationJsonType,json);
+			}else{
+				if(!request->authenticate(syscfg->username, syscfg->password)) return request->requestAuthentication();
+				if(request->hasParam("data",true)){
+					if(theSettings.dejsonQuietHoursSettings(request->getParam("data",true)->value())){
+						theSettings.save();
+						request->send(200,ApplicationJsonType,"{}");
+					}else{
+						request->send(406);
+					}
+				}else{
+					request->send(400);
+				}
+			}
+		}
 		else if(request->url() == BEER_PROFILE_PATH){
 			if(request->method() == HTTP_GET){
 				request->send(200,ApplicationJsonType,theSettings.jsonBeerProfile());
@@ -854,6 +879,7 @@ public:
 			#if SupportPressureTransducer
 			|| request->url() == PRESSURE_PATH
 			#endif
+			 || request->url() == QUIET_HOURS_PATH
 	 		){
 	 			return true;
 			}else{
@@ -886,6 +912,7 @@ public:
 				#if EnableHumidityControlSupport
 				|| request->url() == HUMIDITY_CONTROL_PATH
 				#endif
+				|| request->url() == QUIET_HOURS_PATH
 	 			)
 	 			return true;
 		}
@@ -1188,6 +1215,7 @@ void periodicalReport(void)
 
 #endif
 
+	doc["qh"] = isQuietHoursActive() ? 1 : 0;
 
 	JsonObject G = doc.createNestedObject("G");
 	// last update
@@ -1929,6 +1957,12 @@ void brewpiLoop(void)
 			piLink.printTemperatures(); // add a data point at every state transition
 		}
 		tempControl.updateOutputs();
+
+		if(isQuietHoursActive()){
+			tempControl.cooler->setActive(false);
+			tempControl.heater->setActive(false);
+			tempControl.fan->setActive(false);
+		}
 
 #if BREWPI_MENU
 		if (rotaryEncoder.pushed()) {
