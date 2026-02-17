@@ -88,7 +88,7 @@ ESP32 (non-S3) is memory-constrained. `memory_reduced_build_flags` reduces stack
 
 ## Git
 
-Never push to remote. This repo is local only.
+Push to origin (personal fork) is allowed. Never push to upstream.
 
 ## Conventions
 
