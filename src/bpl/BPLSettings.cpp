@@ -75,6 +75,7 @@ void BPLSettings::load()
      //humidityControlSettingsSanity();
 #endif
 	mqttSettingSanity();
+	quietHoursSettingsSanity();
 }
 
 void BPLSettings::save()
@@ -112,6 +113,7 @@ void BPLSettings::setDefault(void)
 #if EnableHumidityControlSupport
 	defaultHumidityControlSettings();
 #endif
+	defaultQuietHoursSettings();
 }
 
 void BPLSettings::defaultTimeInformation(void){}
@@ -1408,3 +1410,86 @@ void BPLSettings::defaultHumidityControlSettings(void){
 }
 
 #endif
+
+//***************************************************************
+// Quiet Hours
+
+void BPLSettings::defaultQuietHoursSettings(void){
+	QuietHoursSettings *qh = &_data.quietHoursSettings;
+	qh->enabled = 0;
+	qh->startMinutes = 0;
+	qh->endMinutes = 0;
+}
+
+bool BPLSettings::quietHoursSettingsSanity(void){
+	QuietHoursSettings *qh = &_data.quietHoursSettings;
+	if(qh->startMinutes >= 1440 || qh->endMinutes >= 1440 || qh->enabled > 1){
+		defaultQuietHoursSettings();
+		return false;
+	}
+	return true;
+}
+
+bool BPLSettings::dejsonQuietHoursSettings(String json){
+#if ARDUINOJSON_VERSION_MAJOR == 6
+	DynamicJsonDocument root(JSON_OBJECT_SIZE(5) + json.length());
+	auto error = deserializeJson(root,json);
+	if(error
+#else
+	DynamicJsonBuffer jsonBuffer(JSON_OBJECT_SIZE(5));
+	JsonObject& root = jsonBuffer.parseObject(json.c_str());
+	if(!root.success()
+#endif
+		|| !root.containsKey("en")){
+		return false;
+	}
+
+	QuietHoursSettings *qh = &_data.quietHoursSettings;
+	qh->enabled = root["en"] ? 1 : 0;
+
+	if(root.containsKey("start") && root.containsKey("end")){
+		const char *startStr = root["start"];
+		const char *endStr = root["end"];
+		int sh=0, sm=0, eh=0, em=0;
+		if(sscanf(startStr, "%d:%d", &sh, &sm) == 2
+			&& sscanf(endStr, "%d:%d", &eh, &em) == 2){
+			uint16_t startMins = sh * 60 + sm;
+			uint16_t endMins = eh * 60 + em;
+			if(startMins < 1440 && endMins < 1440){
+				qh->startMinutes = startMins;
+				qh->endMinutes = endMins;
+			}else{
+				return false;
+			}
+		}else{
+			return false;
+		}
+	}
+	return true;
+}
+
+String BPLSettings::jsonQuietHoursSettings(void){
+#if ARDUINOJSON_VERSION_MAJOR == 6
+	DynamicJsonDocument root(256);
+#else
+	StaticJsonBuffer<JSON_OBJECT_SIZE(5)> jsonBuffer;
+	JsonObject& root = jsonBuffer.createObject();
+#endif
+
+	QuietHoursSettings *qh = &_data.quietHoursSettings;
+	root["en"] = qh->enabled;
+
+	char startBuf[6], endBuf[6];
+	snprintf(startBuf, sizeof(startBuf), "%02d:%02d", qh->startMinutes / 60, qh->startMinutes % 60);
+	snprintf(endBuf, sizeof(endBuf), "%02d:%02d", qh->endMinutes / 60, qh->endMinutes % 60);
+	root["start"] = startBuf;
+	root["end"] = endBuf;
+
+	String ret;
+#if ARDUINOJSON_VERSION_MAJOR == 6
+	serializeJson(root,ret);
+#else
+	root.printTo(ret);
+#endif
+	return ret;
+}
