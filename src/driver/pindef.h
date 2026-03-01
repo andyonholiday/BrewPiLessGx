@@ -32,3 +32,9 @@
 #define actuatorPin3  14
 #define actuatorPin4  21
 #endif
+
+#if ESP32_HEADLESS
+#define oneWirePin    22
+#define PressureAdcPin  35
+#define actuatorPin1  21
+#endif

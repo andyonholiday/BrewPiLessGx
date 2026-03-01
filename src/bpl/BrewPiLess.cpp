@@ -218,10 +218,15 @@ const char *nocache_list[]={
 };
 String ApplicationJsonType="Application/JSON";
 
+#if ESP32Graphics
 extern "C"{
 void updateScreenSaverTime(void);
 void updateDisplayBrightness(uint8_t brightness);
 }
+#else
+static inline void updateScreenSaverTime(void){}
+static inline void updateDisplayBrightness(uint8_t){}
+#endif
 //*******************************************
 
 	String getContentType(String filename){

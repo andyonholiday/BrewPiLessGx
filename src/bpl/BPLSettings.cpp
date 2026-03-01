@@ -19,7 +19,9 @@
 #include "Config.h"
 #include "BPLSettings.h"
 #include "BrewLogger.h"
+#if ESP32Graphics
 #include "embedded_skin.h"
+#endif
 
 BPLSettings theSettings;
 
@@ -289,10 +291,12 @@ String BPLSettings::jsonSystemConfiguration(void){
     root[KeySecuredAP] = syscfg->securedAp;
 	root[KeyBrightness] = syscfg->brightness;
 
+#if ESP32Graphics
 	JsonArray skins = root.createNestedArray(KeyEmbeddedSkins);
 	for(int i=0;i<NumberOfEmbeddedSkin;i++){
 		skins.add(getEmbeddedSkinName(i));
 	}
+#endif
 // system info
 #if ESP32
 	root[KeyFlashChipId]=g_rom_flashchip.device_id;
