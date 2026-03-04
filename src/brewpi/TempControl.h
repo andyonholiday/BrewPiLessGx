@@ -94,6 +94,7 @@ enum states{
 	WAITING_FOR_PEAK_DETECT,	// 7
 	COOLING_MIN_TIME,			// 8
 	HEATING_MIN_TIME,			// 9
+	QUIET_TIME,					// 10
 	NUM_STATES
 };
 
@@ -165,6 +166,10 @@ class TempControl{
 
 	TEMP_CONTROL_METHOD unsigned char getState(void){
 		return state;
+	}
+
+	TEMP_CONTROL_METHOD void setState(uint8_t newState){
+		state = newState;
 	}
 
 	TEMP_CONTROL_METHOD uint16_t getWaitTime(void){

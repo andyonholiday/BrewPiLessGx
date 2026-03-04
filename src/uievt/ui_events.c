@@ -38,6 +38,7 @@ const char* defaultStateString[]={
 "Wait for Peak", //	WAITING_FOR_PEAK_DETECT,	// 7
 "Cool left", //	COOLING_MIN_TIME,			// 8
 "Heat left", //	HEATING_MIN_TIME,			// 9
+"Quiet Time", //	QUIET_TIME,					// 10
 "Invalid"
 };
 
@@ -108,6 +109,7 @@ enum BrewPiStates{
 	WAITING_FOR_PEAK_DETECT,	// 7
 	COOLING_MIN_TIME,			// 8
 	HEATING_MIN_TIME,			// 9
+	QUIET_TIME,					// 10
 	INVALID_STATE
 };
 #define OffMode 0

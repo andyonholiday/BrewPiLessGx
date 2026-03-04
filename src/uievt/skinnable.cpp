@@ -395,7 +395,7 @@ typedef struct _EnumItem{
 }EnumItem;
 static const EnumItem enumItems[]={
     {JsonKey_Mode,&ui_lbMode,&ui_imgMode,&modeString,&modeIconOffsets,5},
-    {JsonKey_State,&ui_lbState,&ui_imgState,&stateString,&stateIconOffsets,11},
+    {JsonKey_State,&ui_lbState,&ui_imgState,&stateString,&stateIconOffsets,12},
     {JsonKey_GlycolState,&ui_lbGlycolState,&ui_imgGlycolState,&glycolStateString,&glycolStateIconOffsets,3}
 #if EnableHumidityControlSupport
     ,{JsonKey_HumidityControlState,&ui_lbHumidityControlState,&ui_imgHumidityControlState,&humidityControlStateString,&humidityControlStateIconOffsets,4}

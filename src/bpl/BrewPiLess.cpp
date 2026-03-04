@@ -1975,6 +1975,7 @@ void brewpiLoop(void)
 			tempControl.cooler->setActive(false);
 			tempControl.heater->setActive(false);
 			tempControl.fan->setActive(false);
+			tempControl.setState(QUIET_TIME);
 		}
 
 #if BREWPI_MENU
