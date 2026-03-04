@@ -24,4 +24,26 @@ inline bool isQuietHoursActive(void){
 	}
 }
 
+#define PRE_COOL_LEAD_MINUTES 30
+
+inline bool isQuietHoursApproaching(void){
+	QuietHoursSettings *qh = theSettings.quietHoursSettings();
+	if(!qh->enabled) return false;
+
+	time_t localTime = TimeKeeper.getLocalTimeSeconds();
+	if(localTime == 0) return false;
+
+	uint16_t nowMinutes = (uint16_t)((localTime % 86400) / 60);
+	uint16_t start = qh->startMinutes;
+	uint16_t leadStart = (start + 1440 - PRE_COOL_LEAD_MINUTES) % 1440;
+
+	if(leadStart < start){
+		// no midnight wrap in lead-up window
+		return nowMinutes >= leadStart && nowMinutes < start;
+	}else{
+		// wraps midnight e.g. start=00:15 → leadStart=23:45
+		return nowMinutes >= leadStart || nowMinutes < start;
+	}
+}
+
 #endif

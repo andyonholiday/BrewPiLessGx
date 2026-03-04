@@ -1957,11 +1957,19 @@ void brewpiLoop(void)
 		tempControl.detectPeaks();
 		tempControl.updatePID();
 		oldState = tempControl.getState();
+
+		temperature savedFridgeSetting = tempControl.cs.fridgeSetting;
+		if(isQuietHoursApproaching()){
+			tempControl.cs.fridgeSetting -= intToTempDiff(1);
+		}
+
 		tempControl.updateState();
 		if (oldState != tempControl.getState()) {
 			piLink.printTemperatures(); // add a data point at every state transition
 		}
 		tempControl.updateOutputs();
+
+		tempControl.cs.fridgeSetting = savedFridgeSetting;
 
 		if(isQuietHoursActive()){
 			tempControl.cooler->setActive(false);
