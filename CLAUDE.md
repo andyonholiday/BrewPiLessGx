@@ -75,6 +75,10 @@ New platforms need changes in five files:
 
 Key decisions per board: panel IC class, touch IC class, SPI bus pins, `offset_rotation` (orientation), partition table (must match flash size), and skin set (`SKIN320240`/`SKIN480320`/`SKIN320170`).
 
+#### Keezer controller (headless ESP32)
+
+Pins, wiring and device assignments for the deployed keezer controller: `doc/keezer-wiring.md`.
+
 #### LOLIN D32 Pro + TFT 2.4 Touch Shield notes
 
 - Uses VSPI shared between ILI9341 display and XPT2046 resistive touch (`bus_shared=true`)
