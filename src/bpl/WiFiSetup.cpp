@@ -357,7 +357,10 @@ bool WiFiSetupClass::stayConnected(void)
 					MDNS.notifyAPChange();
 					#endif
 				}
-				
+				#if ESP32
+				// Without an IPv6 address, mDNS ignores AAAA queries and macOS waits 5 s on every .local lookup.
+				WiFi.enableIpV6();
+				#endif
 				wifi_info("WiFi Connected:");
 				onStatus();
 			}
