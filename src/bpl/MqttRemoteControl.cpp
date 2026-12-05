@@ -38,12 +38,17 @@ MqttRemoteControl::MqttRemoteControl(){
     _connectTime =0;
     _lastReportTime=0;
     _publishing = false;
-    
+    _connectCalls = 0;
+    _connectedCount = 0;
+    _lastConnectCallTime = 0;
+    _lastDisconnectReason = -1;
+
     _client.onConnect([this](bool){
         this->_onConnect();
     });
     _client.onDisconnect([this](AsyncMqttClientDisconnectReason reason){
         DBG_PRINTF("\n***MQTT:disc:%d\n",(int)reason);
+        this->_lastDisconnectReason = (int)reason;
         this->_onDisconnect();
     });
     _client.onMessage([this](char* topic, char* payload, AsyncMqttClientMessageProperties properties, size_t len, size_t index, size_t total){
@@ -221,7 +226,11 @@ bool MqttRemoteControl::loop(){
             DBG_PRINTF("MQTT:reconnect..\n");
             
             _connectTime = now;
-            if(WiFi.status() == WL_CONNECTED) _client.connect();
+            if(WiFi.status() == WL_CONNECTED){
+                _connectCalls++;
+                _lastConnectCallTime = now;
+                _client.connect();
+            }
             else{
                 DBG_PRINTF("MQTT:no WiFi\n");                
             }
@@ -327,6 +336,28 @@ bool MqttRemoteControl::begin()
     return false;
 }
 
+String MqttRemoteControl::jsonStatus(){
+    uint32_t now = millis();
+    String out = "{\"mode\":" + String(_mode)
+        + ",\"connected\":" + String(_client.connected()? 1:0)
+        + ",\"wifi\":" + String((int)WiFi.status())
+        + ",\"wifiMode\":" + String((int)WiFi.getMode())
+        + ",\"staIp\":\"" + WiFi.localIP().toString() + "\""
+        + ",\"apIp\":\"" + WiFi.softAPIP().toString() + "\""
+        + ",\"server\":\"" + String(_serverAddress? _serverAddress:"") + "\""
+        + ",\"port\":" + String(_serverPort)
+        + ",\"period\":" + String(_reportPeriod)
+        + ",\"reconnecting\":" + String(_reconnecting? 1:0)
+        + ",\"connectCalls\":" + String(_connectCalls)
+        + ",\"connects\":" + String(_connectedCount)
+        + ",\"lastDisconnect\":" + String(_lastDisconnectReason)
+        + ",\"sinceConnectCall\":" + String(_lastConnectCallTime? now - _lastConnectCallTime:0)
+        + ",\"sinceReport\":" + String(now - _lastReportTime)
+        + ",\"uptime\":" + String(now)
+        + "}";
+    return out;
+}
+
 void MqttRemoteControl::reset()
 {
     _connectAttempt=0;
@@ -337,6 +368,7 @@ void MqttRemoteControl::reset()
 
 void MqttRemoteControl::_onConnect(void){
     _connectAttempt =0;
+    _connectedCount++;
     DBG_PRINTF("MQTT:connected..\n");
 
     if(_mode == MqttModeLogging) return;

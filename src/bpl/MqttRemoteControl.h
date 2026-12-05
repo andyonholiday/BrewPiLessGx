@@ -92,6 +92,11 @@ protected:
     uint16_t _publish(const char* key,const char* value);
     uint16_t _lastPacketId;
     bool     _publishing;
+
+    uint32_t _connectCalls;
+    uint32_t _connectedCount;
+    uint32_t _lastConnectCallTime;
+    int      _lastDisconnectReason;
 public:
     MqttRemoteControl();
     bool begin();
@@ -100,6 +105,7 @@ public:
     bool disconnect();
 
     bool loop();
+    String jsonStatus();
 };
 
 extern MqttRemoteControl mqttRemoteControl;

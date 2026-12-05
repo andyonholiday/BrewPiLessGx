@@ -534,7 +534,9 @@ public:
 
 
 		#if SupportMqttRemoteControl
-		if(request->method() == HTTP_GET && request->url() == MQTT_PATH){
+		if(request->method() == HTTP_GET && request->url() == MQTT_PATH && request->hasParam("status")){
+			request->send(200,ApplicationJsonType,mqttRemoteControl.jsonStatus());
+		}else if(request->method() == HTTP_GET && request->url() == MQTT_PATH){
 			request->send(200,ApplicationJsonType,theSettings.jsonMqttRemoteControlSettings());
 	 	}else if(request->method() == HTTP_POST && request->url() == MQTT_PATH){
 	 	    if(!request->authenticate(syscfg->username, syscfg->password))
