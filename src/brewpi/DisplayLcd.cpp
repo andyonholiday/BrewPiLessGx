@@ -260,6 +260,9 @@ void LcdDisplay::printState(void){
 			case STATE_OFF:
 				part1 = PSTR("Temp. control OFF");
 				break;
+			case QUIET_TIME:
+				part1 = PSTR("Quiet time");
+				break;
 			default:
 				part1 = PSTR("Unknown status!");
 				break;

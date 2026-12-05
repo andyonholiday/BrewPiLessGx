@@ -246,6 +246,7 @@ void TempControl::updateState(void){
 	{
 		case IDLE:
 		case STATE_OFF:
+		case QUIET_TIME:
 		case WAITING_TO_COOL:
 		case WAITING_TO_HEAT:
 		case WAITING_FOR_PEAK_DETECT:
