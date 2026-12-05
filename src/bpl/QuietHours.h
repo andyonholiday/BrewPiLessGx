@@ -3,47 +3,46 @@
 
 #include "BPLSettings.h"
 #include "TimeKeeper.h"
+#include "TempControl.h"
+#include "QuietPhase.h"
+
+inline bool quietClockTrusted(time_t epoch){
+	return epoch != 0;
+}
+
+inline uint32_t quietLocalSecondsOfDay(time_t epoch){
+	int32_t local = (int32_t)(epoch % 86400) + TimeKeeper.getTimezoneOffset() % 86400;
+	return (uint32_t)((local + 86400) % 86400);
+}
 
 inline bool isQuietHoursActive(void){
 	QuietHoursSettings *qh = theSettings.quietHoursSettings();
 	if(!qh->enabled) return false;
 
-	time_t localTime = TimeKeeper.getLocalTimeSeconds();
-	if(localTime == 0) return false; // time not set
+	time_t epoch = TimeKeeper.getTimeSeconds();
+	if(!quietClockTrusted(epoch)) return false;
 
-	uint16_t nowMinutes = (uint16_t)((localTime % 86400) / 60);
-	uint16_t start = qh->startMinutes;
-	uint16_t end = qh->endMinutes;
-
-	if(start <= end){
-		// same-day window e.g. 09:00-17:00
-		return nowMinutes >= start && nowMinutes < end;
-	}else{
-		// wraps midnight e.g. 22:00-07:00
-		return nowMinutes >= start || nowMinutes < end;
-	}
+	return quietWindowContains(qh->startMinutes, qh->endMinutes, quietLocalSecondsOfDay(epoch));
 }
 
-#define PRE_COOL_LEAD_MINUTES 30
-
-inline bool isQuietHoursApproaching(void){
+inline QuietPhase currentQuietPhase(void){
 	QuietHoursSettings *qh = theSettings.quietHoursSettings();
-	if(!qh->enabled) return false;
+	if(!qh->enabled) return QuietPhaseNormal;
 
-	time_t localTime = TimeKeeper.getLocalTimeSeconds();
-	if(localTime == 0) return false;
+	time_t epoch = TimeKeeper.getTimeSeconds();
+	char mode = tempControl.getMode();
 
-	uint16_t nowMinutes = (uint16_t)((localTime % 86400) / 60);
-	uint16_t start = qh->startMinutes;
-	uint16_t leadStart = (start + 1440 - PRE_COOL_LEAD_MINUTES) % 1440;
-
-	if(leadStart < start){
-		// no midnight wrap in lead-up window
-		return nowMinutes >= leadStart && nowMinutes < start;
-	}else{
-		// wraps midnight e.g. start=00:15 → leadStart=23:45
-		return nowMinutes >= leadStart || nowMinutes < start;
-	}
+	QuietPhaseInput in;
+	in.enabled = true;
+	in.startMinutes = qh->startMinutes;
+	in.endMinutes = qh->endMinutes;
+	in.clockTrusted = quietClockTrusted(epoch);
+	in.localSecondsOfDay = quietLocalSecondsOfDay(epoch);
+	in.controllerAutomatic = mode != MODE_OFF && mode != MODE_TEST;
+	in.compressorRunning = tempControl.stateIsCooling();
+	in.compressorRunSeconds = tempControl.timeSinceIdle();
+	in.minCoolSeconds = tempControl.cc.minCoolTime;
+	return quietPhase(in);
 }
 
 #endif

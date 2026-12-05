@@ -1952,25 +1952,21 @@ void brewpiLoop(void)
 		tempControl.updatePID();
 		oldState = tempControl.getState();
 
-		temperature savedFridgeSetting = tempControl.cs.fridgeSetting;
-		if(isQuietHoursApproaching()){
-			tempControl.cs.fridgeSetting -= intToTempDiff(1);
+		QuietPhase quiet = currentQuietPhase();
+		if(quiet == QuietPhaseHold){
+			tempControl.setState(QUIET_TIME);
+		}else{
+			temperature savedFridgeSetting = tempControl.cs.fridgeSetting;
+			if(quiet == QuietPhasePreCool && savedFridgeSetting != INVALID_TEMP){
+				tempControl.cs.fridgeSetting -= intToTempDiff(1);
+			}
+			tempControl.updateState();
+			tempControl.cs.fridgeSetting = savedFridgeSetting;
 		}
-
-		tempControl.updateState();
 		if (oldState != tempControl.getState()) {
 			piLink.printTemperatures(); // add a data point at every state transition
 		}
 		tempControl.updateOutputs();
-
-		tempControl.cs.fridgeSetting = savedFridgeSetting;
-
-		if(isQuietHoursActive()){
-			tempControl.cooler->setActive(false);
-			tempControl.heater->setActive(false);
-			tempControl.fan->setActive(false);
-			tempControl.setState(QUIET_TIME);
-		}
 
 #if BREWPI_MENU
 		if (rotaryEncoder.pushed()) {
