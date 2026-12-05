@@ -2243,7 +2243,7 @@ void setup(void){
     #endif
 
 #if EnableOTASupport
-	  AsyncElegantOTA.begin(webServer);
+	AsyncElegantOTA.begin(webServer, theSettings.systemConfiguration()->username, theSettings.systemConfiguration()->password);
 #endif
 
 
@@ -2320,6 +2320,7 @@ void setup(void){
     	// Close them
     	ws.closeAll();
   });	
+	ArduinoOTA.setPassword(theSettings.systemConfiguration()->password);
 	ArduinoOTA.begin();
 #endif
 	//Homekit

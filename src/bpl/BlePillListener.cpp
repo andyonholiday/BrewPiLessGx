@@ -1,7 +1,8 @@
+#include "Config.h"
+#if SupportPillHydrometer
 #include "BlePillListener.h"
 #include <string>
 #include "TimeKeeper.h"
-#if SupportPillHydrometer
 
 
 #define ENDIAN_CHANGE_U16(x) ((((x)&0xFF00) >> 8) + (((x)&0xFF) << 8))

@@ -1,6 +1,7 @@
+#include "Config.h"
+#if SupportTiltHydrometer
 #include "BleTiltListener.h"
 #include <string>
-#if SupportTiltHydrometer
 
 
 #define ENDIAN_CHANGE_U16(x) ((((x)&0xFF00) >> 8) + (((x)&0xFF) << 8))

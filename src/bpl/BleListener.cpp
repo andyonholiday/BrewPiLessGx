@@ -1,7 +1,7 @@
-
+#include "Config.h"
+#if SupportBleHydrometer
 #include "BleListener.h"
 #include <string>
-#if SupportBleHydrometer
 #define RescanTimeout 5000
 #define MaxRetryCount 10
 

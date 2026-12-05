@@ -608,9 +608,15 @@
 
 
 #if ESP32
+#ifndef SupportTiltHydrometer
 #define SupportTiltHydrometer true
+#endif
+#ifndef SupportBleHydrometer
 #define SupportBleHydrometer true
+#endif
+#ifndef SupportPillHydrometer
 #define SupportPillHydrometer true
+#endif
 #endif
 /**************************************************************************************/
 /*  Configuration: 																	  */
