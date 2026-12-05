@@ -280,6 +280,11 @@ void initTime(bool apmode)
 #if AUTO_CAP
 void capStatusReport(void);
 #endif
+// bpl.cfg holds the web login and WiFi password in plain text.
+static bool isPrivateFile(const String& path){
+	return path.startsWith("/bpl.cfg") || path.startsWith("/eeprom_");
+}
+
 class BrewPiWebHandler: public AsyncWebHandler
 {
 	void handleFileList(AsyncWebServerRequest *request) {
@@ -857,6 +862,8 @@ public:
 					}
 			}
 			*/
+			if(isPrivateFile(path) && !request->authenticate(syscfg->username, syscfg->password))
+				return request->requestAuthentication();
 	 	    if(syscfg->passwordLcd && !request->authenticate(syscfg->username, syscfg->password))
 	        return request->requestAuthentication();
 

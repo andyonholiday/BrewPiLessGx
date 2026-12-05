@@ -57,7 +57,7 @@ The `j{tempFormat:"C"}` line creates the base settings files. Without them, the 
 
 The flash layout (`partition4m_ota.csv`) has two 1.875 MB firmware slots and 192 KB of LittleFS, so the firmware can be updated over WiFi.
 
-- **Over WiFi:** `BPL_OTA_PASSWORD=<web password> pio run -e ESP32_headless_ota -t upload`. This posts the firmware and its MD5 to the device's `/update` page with `curl`. The same page also works from a browser.
+- **Over WiFi:** `BPL_OTA_USER=<web username> BPL_OTA_PASSWORD=<web password> pio run -e ESP32_headless_ota -t upload`. This posts the firmware and its MD5 to the device's `/update` page with `curl`. The same page also works from a browser.
 - **Over USB:** `pio run -e ESP32_headless -t upload`. A layout change needs USB, and it wipes LittleFS. Back up the files first, and write them back with `PLATFORMIO_DATA_DIR=<backup folder> pio run -e ESP32_headless -t uploadfs`, straight after the firmware upload, before the old firmware can boot.
 
 `espota` (`EnableArduinoOTA`) is also built in, but a Mac running Microsoft Defender drops the device's UDP replies, so use `/update`.
