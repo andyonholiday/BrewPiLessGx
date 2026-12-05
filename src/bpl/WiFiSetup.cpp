@@ -67,6 +67,10 @@ void WiFiSetupClass::createNetwork(){
 		WiFi.softAP(_apName);
 		DBG_PRINTF("\ncreate network:%s without pass\n",_apName);
 	}
+#if ESP32
+	// The ESP32 default, 192.168.4.1/24, clashes with home networks on 192.168.4.x: outgoing traffic to the LAN would leave through the hotspot.
+	WiFi.softAPConfig(IPAddress(192,168,5,1), IPAddress(192,168,5,1), IPAddress(255,255,255,0));
+#endif
 }
 
 void WiFiSetupClass::setupApService(void)
