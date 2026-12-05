@@ -6,8 +6,10 @@
 #include "TempControl.h"
 #include "QuietPhase.h"
 
+#define QUIET_PLAUSIBLE_EPOCH 1546265623
+
 inline bool quietClockTrusted(time_t epoch){
-	return epoch != 0;
+	return TimeKeeper.isSynchronized() || epoch > QUIET_PLAUSIBLE_EPOCH;
 }
 
 inline uint32_t quietLocalSecondsOfDay(time_t epoch){
