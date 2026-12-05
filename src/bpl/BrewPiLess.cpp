@@ -1089,6 +1089,16 @@ void sayHelloWS()
 
 #endif
 
+static bool isBrowserCommand(const AwsFrameInfo* info, const uint8_t* data, size_t len)
+{
+	if(!(info->final && info->index == 0 && info->len == len)) return false;
+	if(info->opcode != WS_TEXT || !info->masked || len == 0) return false;
+	for(size_t i=0; i < len; i++){
+		if(data[i] < 0x20 || data[i] > 0x7E) return false;
+	}
+	return true;
+}
+
 void onWsEvent(AsyncWebSocket * server, AsyncWebSocketClient * client, AwsEventType type, void * arg, uint8_t *data, size_t len)
 {
 	if(type == WS_EVT_CONNECT){
@@ -1110,42 +1120,17 @@ void onWsEvent(AsyncWebSocket * server, AsyncWebSocketClient * client, AwsEventT
     	DBG_PRINTF("ws[%s][%u] pong[%u]: %s\n", server->url(), client->id(), len, (len)?(char*)data:"");
   	} else if(type == WS_EVT_DATA){
     	AwsFrameInfo * info = (AwsFrameInfo*)arg;
-		
-//		DBG_PRINTF("ws[%u] message[%u]:", client->id(), info->len);
-
-//    	String msg = "";
-    	if(info->final && info->index == 0 && info->len == len){
-      		//the whole message is in a single frame and we got all of it's data
-
-	        for(size_t i=0; i < info->len; i++) {
-        	  //msg += (char) data[i];
-        	  brewPi.write(data[i]);
-        	}
-//		    DBG_PRINTF("%s\n",msg.c_str());
-
-		} else {
-      		//message is comprised of multiple frames or the frame is split into multiple packets
-/*      		if(info->index == 0){
-        		if(info->num == 0)
-        		DBG_PRINTF("ws[%u] frame[%u] start[%u]\n", client->id(), info->num, info->len);
-      		}*/
-
-//      		DBG_PRINTF("ws[%u] frame [%lu - %lu]: ", client->id(), info->num, info->index, info->index + len);
-
-	        for(size_t i=0; i < info->len; i++) {
-    	    	//msg += (char) data[i];
-    	    	brewPi.write(data[i]);
-        	}
-
-      		//DBG_PRINTF("%s\n",msg.c_str());
-
-			if((info->index + len) == info->len){
-//				DBG_PRINTF("ws[%u] frame[%u] end[%lu]\n", client->id(), info->num, info->len);
-//        		if(info->final){
-//        			DBG_PRINTF("ws[%s][%u] %s-message end\n",  client->id());
-//        		}
-      		}
-      	}
+		// The WebSocket library sometimes parses the HTTP upgrade request's header text as frames.
+		// Each byte reaching brewPi runs as a command ('E' wipes all settings, 'S' resets them),
+		// so accept only what a browser sends: whole, masked text frames of printable characters.
+		if(!isBrowserCommand(info, data, len)){
+			DBG_PRINTF("ws[%u] dropped frame op:%u masked:%u final:%u index:%u len:%u\n",
+				client->id(), info->opcode, info->masked, info->final, (unsigned)info->index, (unsigned)len);
+			return;
+		}
+		for(size_t i=0; i < len; i++) {
+			brewPi.write(data[i]);
+		}
     }
 }
 
