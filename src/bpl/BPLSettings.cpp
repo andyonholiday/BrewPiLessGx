@@ -18,6 +18,7 @@
 
 #include "Config.h"
 #include "BPLSettings.h"
+#include "SystemConfigCheck.h"
 #include "BrewLogger.h"
 #if ESP32Graphics
 #include "embedded_skin.h"
@@ -62,7 +63,7 @@ void BPLSettings::load()
 	// sanity check
 
      if(!systemConfigurationSanity()){
-			setDefault();
+			save();
 	 }
      //timeInformationSanity();
      gravityConfigSantiy();
@@ -136,22 +137,10 @@ bool BPLSettings::autoCapSettingsSanity(void){ return true;}
 
 //***************************************************************
 // system configuration
-#define  KeySleepTime "aoff"
-#define  KeyScreenSaverTime "saver"
-
-#define  KeyPageTitle "title"
-#define  KeyHostName "name"
-#define  KeyPort     "port"
-#define  KeyUsername  "user"
-#define  KeyPassword  "pass"
-#define  KeyProtect   "protect"
-#define  KeyWifi      "wifi"
 #define  KeyIpAddress "ip"
 #define  KeyGateway   "gw"
 #define  KeyNetmask    "mask"
 #define  KeyDNS "dns"
-#define  KeySecuredAP "eap"
-#define  KeyBrightness "bright"
 
 #define KeyFlashChipId "fid"
 #define KeyFlashRealSize "frsize"
@@ -160,22 +149,17 @@ bool BPLSettings::autoCapSettingsSanity(void){ return true;}
 #define KeyMacAddress "mac"
 #define KeyBuildTime "date"
 
-#define KeySkin "skin"
 #define KeyEmbeddedSkins "eskins"
 
-#define KeyGlycol "glycol"
+static void fillDefaultSystemConfiguration(SystemConfiguration *syscfg);
 
 bool BPLSettings::systemConfigurationSanity(void){
-	SystemConfiguration *cfg=  systemConfiguration();
-	if( *( cfg->hostnetworkname) == '\0'
-		|| strlen(cfg->hostnetworkname)>32
-		|| strlen(cfg->titlelabel) > 32
-		|| cfg->wifiMode ==0){
-			DBG_PRINTF("\n\n*****invalid system configuration!*****\n\n");
-			return false;
-	}
+	SystemConfiguration defaults;
+	fillDefaultSystemConfiguration(&defaults);
+	if(!repairSystemConfiguration(_data.syscfg, defaults)) return true;
 
-	return true;
+	DBG_PRINTF("\n\n*****invalid system configuration repaired*****\n\n");
+	return false;
 }
 
 extern IPAddress scanIP(const char *str);
@@ -195,7 +179,11 @@ static void stringNcopy(char *dst,const char *src,size_t n){
 
 
 void BPLSettings::defaultSystemConfiguration(void){
-    SystemConfiguration *syscfg=&_data.syscfg;
+    fillDefaultSystemConfiguration(&_data.syscfg);
+}
+
+static void fillDefaultSystemConfiguration(SystemConfiguration *syscfg){
+    memset(syscfg, 0, sizeof(SystemConfiguration));
 
     stringNcopy(syscfg->titlelabel,DEFAULT_PAGE_TITLE,32);
     stringNcopy(syscfg->hostnetworkname,DEFAULT_HOSTNAME,32);
@@ -220,44 +208,7 @@ void BPLSettings::defaultSystemConfiguration(void){
 }
 
 bool BPLSettings::dejsonSystemConfiguration(String json){
-
-	SystemConfiguration *syscfg=&_data.syscfg;
-
-    const int BUFFER_SIZE = JSON_OBJECT_SIZE(15);
-	
-	#if ARDUINOJSON_VERSION_MAJOR == 6
-	DynamicJsonDocument root(BUFFER_SIZE +json.length());
-
-	auto error = deserializeJson(root,json);
-
-	if(!error)
-
-	#else
-
- 	StaticJsonBuffer<BUFFER_SIZE> jsonBuffer;
-	JsonObject& root = jsonBuffer.parseObject(json.c_str());
-
-    if (root.success())
-	#endif
-	{
-        stringNcopy(syscfg->titlelabel,root[KeyPageTitle],32);
-        stringNcopy(syscfg->hostnetworkname,root[KeyHostName],32);
-        stringNcopy(syscfg->username,root[KeyUsername],32);
-        stringNcopy(syscfg->password,root[KeyPassword],32);
-
-        syscfg->port = root[KeyPort];
-        syscfg->passwordLcd = root[KeyProtect];
-        syscfg->wifiMode = root[KeyWifi];
-        syscfg->securedAp = root[KeySecuredAP];
-
-        syscfg->screenSaverTime = root[KeyScreenSaverTime];
-		syscfg->sleepTimeout = root[KeySleepTime];
-		syscfg->skin = root[KeySkin];
-		syscfg->glycolChilling=root[KeyGlycol];
-		syscfg->brightness = root[KeyBrightness];
-		return true;
-    }
-	return false;
+	return applySystemConfigurationJson(json.c_str(), _data.syscfg);
 }
     // encod json
 String BPLSettings::jsonSystemConfiguration(void){
