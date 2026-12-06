@@ -53,7 +53,7 @@ Key build flags: `SKIN320240`, `SKIN480320`, `SKIN320170` select built-in skins 
 - **`src/uievt/`** — UI event handling: `skinnable.cpp` (JSON skin renderer), `inputscreen.h`, `screensaver.h`, `BrewPiInterface.h` (C bridge between UI and control logic)
 - **`src/skins/`** — JSON skin definitions embedded at build time via `board_build.embed_txtfiles`. Naming: `skin_{type}{WxH}.json`
 - **`src/driver/`** — Hardware abstraction: `driver_if.h` (display/touch interface), `pindef.h` (per-platform pin maps), `lv_drv_conf.h` (screen dimensions, draw buffer), LovyanGFX/Arduino_GFX adapters
-- **`src/wdoc/`** — Web interface HTML/JS served by the async web server
+- **`src/wdoc/`** — Web interface HTML/JS served by the async web server, stored as gzip byte arrays (see "Web pages" below)
 - **`lib/`** — Local/vendored libraries (AsyncTCP, homekit-sdk, etc.)
 
 ### Key Subsystem Interactions
@@ -85,6 +85,14 @@ Pins, wiring and device assignments for the deployed keezer controller: `doc/kee
 - GPIO 12 is XPT2046 CS — this is the flash voltage bootstrap pin. May need eFuse burn (`set_flash_voltage 3.3V`) if boot-looping with shield attached
 - PlatformIO `lolin_d32_pro` board defaults to 4MB flash — use `partition.csv` not `partition16m.csv`
 - Configure WiFi without screen attached first if web UI won't load in AP mode (SPI/memory contention)
+
+### Web pages
+
+The pages in `src/wdoc/*_htm.h` are the only source: their HTML/JS sources are not published, and the original BrewPiLess `htmljs` sources lack Gx-only features, so do not rebuild pages from them.
+
+- Edit a page with `tools/patch_page.py <header> OLD NEW [OLD NEW ...]`. Each OLD text must occur exactly once, or nothing is written. `tools/patch_page.py --dump <header>` prints a page.
+- Only `english` is built (`WebPageLanguage` in `src/brewpi/Config.h`). Change the English pages only; leave the other languages as they are.
+- For readable page diffs, run once per clone: `git config diff.wdocpage.textconv "python3 -I tools/patch_page.py --dump"`. `.gitattributes` applies it to the page files.
 
 ### Memory Constraints
 
