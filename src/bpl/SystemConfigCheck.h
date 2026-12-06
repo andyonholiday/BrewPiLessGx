@@ -50,24 +50,23 @@ inline void syscfgReadNumber(T &dst, JsonObjectConst root, const char *key){
 	if(root.containsKey(key)) dst = root[key].as<T>();
 }
 
-// Applies a config page save to cfg. On any problem it returns false and leaves cfg untouched.
-inline bool applySystemConfigurationJson(const char *json, SystemConfiguration &cfg){
+// Returns NULL when the save is usable, otherwise a reason for the person saving.
+inline const char *syscfgCheckAndBuild(const char *json, const SystemConfiguration &cfg, SystemConfiguration &next){
+	const char *unreadable = "The settings could not be read.";
 	DynamicJsonDocument doc(JSON_OBJECT_SIZE(32) + JSON_ARRAY_SIZE(8) + strlen(json));
-	if(deserializeJson(doc, json)) return false;
+	if(deserializeJson(doc, json)) return unreadable;
 	JsonObjectConst root = doc.as<JsonObjectConst>();
-	if(root.isNull()) return false;
+	if(root.isNull()) return unreadable;
 
-	SystemConfiguration next = cfg;
+	next = cfg;
 
-	if(!syscfgReadText(next.hostnetworkname, root[KeyHostName])) return false;
-	if(!syscfgReadText(next.username, root[KeyUsername])) return false;
-	if(!syscfgReadText(next.password, root[KeyPassword])) return false;
-	if(!root.containsKey(KeyWifi)) return false;
-	long wifiMode = root[KeyWifi].as<long>();
-	if(!syscfgWifiModeValid(wifiMode)) return false;
-	next.wifiMode = (uint8_t)wifiMode;
+	if(!syscfgReadText(next.hostnetworkname, root[KeyHostName])) return "Enter a device name.";
+	if(!syscfgReadText(next.username, root[KeyUsername])) return "Enter a user name.";
+	if(!syscfgReadText(next.password, root[KeyPassword])) return "Enter a password.";
+	if(!root.containsKey(KeyWifi) || !syscfgWifiModeValid(root[KeyWifi].as<long>())) return "Choose a WiFi mode.";
+	next.wifiMode = (uint8_t)root[KeyWifi].as<long>();
 
-	if(root.containsKey(KeyPageTitle) && !syscfgReadText(next.titlelabel, root[KeyPageTitle])) return false;
+	if(root.containsKey(KeyPageTitle) && !syscfgReadText(next.titlelabel, root[KeyPageTitle])) return "The page title is not valid.";
 	syscfgReadNumber(next.port, root, KeyPort);
 	syscfgReadNumber(next.passwordLcd, root, KeyProtect);
 	syscfgReadNumber(next.securedAp, root, KeySecuredAP);
@@ -77,11 +76,20 @@ inline bool applySystemConfigurationJson(const char *json, SystemConfiguration &
 	syscfgReadNumber(next.glycolChilling, root, KeyGlycol);
 	syscfgReadNumber(next.brightness, root, KeyBrightness);
 
-	if(!syscfgTextPresent(next.hostnetworkname, sizeof(next.hostnetworkname))) return false;
-	if(!syscfgTextPresent(next.username, sizeof(next.username))) return false;
-	if(!syscfgTextPresent(next.password, sizeof(next.password))) return false;
-	if(next.securedAp && strlen(next.password) < SYSCFG_HOTSPOT_PASSWORD_MIN) return false;
+	if(!syscfgTextPresent(next.hostnetworkname, sizeof(next.hostnetworkname))) return "Enter a device name.";
+	if(!syscfgTextPresent(next.username, sizeof(next.username))) return "Enter a user name.";
+	if(!syscfgTextPresent(next.password, sizeof(next.password))) return "Enter a password.";
+	if(next.securedAp && strlen(next.password) < SYSCFG_HOTSPOT_PASSWORD_MIN)
+		return "The password needs at least 8 characters when the hotspot password is on.";
+	return NULL;
+}
 
+// Applies a config page save to cfg. On any problem it returns false, leaves cfg untouched and sets reason.
+inline bool applySystemConfigurationJson(const char *json, SystemConfiguration &cfg, const char **reason = NULL){
+	SystemConfiguration next;
+	const char *problem = syscfgCheckAndBuild(json, cfg, next);
+	if(reason) *reason = problem;
+	if(problem) return false;
 	cfg = next;
 	return true;
 }

@@ -572,7 +572,8 @@ public:
 			if(request->hasParam("data", true)){
 				uint8_t oldMode = theSettings.systemConfiguration()->wifiMode;
 				DBG_PRINTF("config to save: %s\n",request->getParam("data", true)->value().c_str());
-				if(theSettings.dejsonSystemConfiguration(request->getParam("data", true)->value())){
+				const char *reason = NULL;
+				if(theSettings.dejsonSystemConfiguration(request->getParam("data", true)->value(), &reason)){
 					theSettings.save();
 					DBG_PRINTF("config saved: %s\n",theSettings.systemConfiguration()->hostnetworkname);
 					request->send(200,ApplicationJsonType,"{}");
@@ -597,10 +598,10 @@ public:
 						requestRestart(false);
 					}
 				}else{
-  					request->send(406);
-					DBG_PRINTF("json format error\n");
+  					request->send(406, "text/plain", reason ? reason : "");
+					DBG_PRINTF("config rejected: %s\n", reason ? reason : "");
   					return;
-  				}			
+  				}
 			}else{
 	  			request->send(400);
 				DBG_PRINTF("no data in post\n");

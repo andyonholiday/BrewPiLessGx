@@ -346,7 +346,7 @@ public:
     void save();
     // system configuration
     SystemConfiguration* systemConfiguration();
-    bool dejsonSystemConfiguration(String json);
+    bool dejsonSystemConfiguration(String json, const char **reason = NULL);
     String jsonSystemConfiguration(void);
     // time info
     TimeInformation* timeInformation(void){ return &_data.timeinfo;}

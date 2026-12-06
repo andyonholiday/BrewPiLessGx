@@ -222,8 +222,8 @@ static void fillDefaultSystemConfiguration(SystemConfiguration *syscfg){
 	syscfg->brightness = 255;
 }
 
-bool BPLSettings::dejsonSystemConfiguration(String json){
-	return applySystemConfigurationJson(json.c_str(), _data.syscfg);
+bool BPLSettings::dejsonSystemConfiguration(String json, const char **reason){
+	return applySystemConfigurationJson(json.c_str(), _data.syscfg, reason);
 }
     // encod json
 String BPLSettings::jsonSystemConfiguration(void){

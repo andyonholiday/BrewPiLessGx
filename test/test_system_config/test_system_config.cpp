@@ -34,11 +34,18 @@ static SystemConfiguration defaults(void){
 	return cfg;
 }
 
-static void assertRejectedAndUntouched(const char *json){
+static const char *rejectionReason(const char *json){
 	SystemConfiguration cfg = current();
 	SystemConfiguration before = cfg;
-	TEST_ASSERT_FALSE(applySystemConfigurationJson(json, cfg));
+	const char *reason = NULL;
+	TEST_ASSERT_FALSE(applySystemConfigurationJson(json, cfg, &reason));
 	TEST_ASSERT_EQUAL_MEMORY(&before, &cfg, sizeof(cfg));
+	TEST_ASSERT_NOT_NULL(reason);
+	return reason;
+}
+
+static void assertRejectedAndUntouched(const char *json){
+	rejectionReason(json);
 }
 
 void setUp(void){}
@@ -135,6 +142,29 @@ void test_turning_on_the_hotspot_password_checks_the_stored_password(void){
 	TEST_ASSERT_EQUAL_MEMORY(&before, &cfg, sizeof(cfg));
 }
 
+void test_rejection_says_why(void){
+	TEST_ASSERT_EQUAL_STRING("Enter a device name.",
+		rejectionReason("{\"name\":\"\",\"user\":\"brewer\",\"pass\":\"secret\",\"wifi\":3}"));
+	TEST_ASSERT_EQUAL_STRING("Enter a user name.",
+		rejectionReason("{\"name\":\"keezer\",\"user\":\"\",\"pass\":\"secret\",\"wifi\":3}"));
+	TEST_ASSERT_EQUAL_STRING("Enter a password.",
+		rejectionReason("{\"name\":\"keezer\",\"user\":\"brewer\",\"wifi\":3}"));
+	TEST_ASSERT_EQUAL_STRING("Choose a WiFi mode.",
+		rejectionReason("{\"name\":\"keezer\",\"user\":\"brewer\",\"pass\":\"secret\",\"wifi\":0}"));
+	TEST_ASSERT_EQUAL_STRING("The page title is not valid.",
+		rejectionReason("{\"name\":\"keezer\",\"user\":\"brewer\",\"pass\":\"secret\",\"wifi\":3,\"title\":null}"));
+	TEST_ASSERT_EQUAL_STRING("The password needs at least 8 characters when the hotspot password is on.",
+		rejectionReason("{\"name\":\"keezer\",\"user\":\"brewer\",\"pass\":\"1234567\",\"wifi\":3,\"eap\":1}"));
+	TEST_ASSERT_EQUAL_STRING("The settings could not be read.", rejectionReason("{\"name\":"));
+}
+
+void test_accepted_save_leaves_no_reason(void){
+	SystemConfiguration cfg = current();
+	const char *reason = "untouched";
+	TEST_ASSERT_TRUE(applySystemConfigurationJson(PAGE_SAVE, cfg, &reason));
+	TEST_ASSERT_NULL(reason);
+}
+
 void test_malformed_json_is_rejected(void){
 	assertRejectedAndUntouched("");
 	assertRejectedAndUntouched("{\"name\":");
@@ -217,6 +247,8 @@ int main(void){
 	RUN_TEST(test_secured_hotspot_needs_a_password_of_eight_characters);
 	RUN_TEST(test_open_hotspot_allows_a_short_password);
 	RUN_TEST(test_turning_on_the_hotspot_password_checks_the_stored_password);
+	RUN_TEST(test_rejection_says_why);
+	RUN_TEST(test_accepted_save_leaves_no_reason);
 	RUN_TEST(test_malformed_json_is_rejected);
 	RUN_TEST(test_long_text_is_cut_to_fit);
 	RUN_TEST(test_restore_of_downloaded_backup_is_accepted);
