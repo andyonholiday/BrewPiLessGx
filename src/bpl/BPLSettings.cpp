@@ -27,6 +27,7 @@
 BPLSettings theSettings;
 
 #define BPLSettingFileName "/bpl.cfg"
+#define BPLSettingTempFileName "/bpl.cfg.new"
 
 
 #ifndef WL_MAC_ADDR_LENGTH
@@ -53,6 +54,9 @@ void BPLSettings::load()
 		 offsetof(Settings,parasiteTempControlSettings));
 
 	fs::File f = FileSystem.open(BPLSettingFileName, "r");
+	if(!f && FileSystem.exists(BPLSettingTempFileName)){
+		f = FileSystem.open(BPLSettingTempFileName, "r");
+	}
 	if(!f){
 		setDefault();
 		return;
@@ -83,13 +87,24 @@ void BPLSettings::load()
 
 void BPLSettings::save()
 {
-	fs::File f = FileSystem.open(BPLSettingFileName, "w");
+	fs::File f = FileSystem.open(BPLSettingTempFileName, "w");
     if(!f){
 		DBG_PRINTF("error open configuratoin file\n");
 		return;
 	}
-    f.write((uint8_t*)&_data,sizeof(_data));
+    size_t written = f.write((uint8_t*)&_data,sizeof(_data));
     f.close();
+	if(written != sizeof(_data)){
+		DBG_PRINTF("error writing configuration file\n");
+		FileSystem.remove(BPLSettingTempFileName);
+		return;
+	}
+	if(FileSystem.rename(BPLSettingTempFileName, BPLSettingFileName)) return;
+
+	FileSystem.remove(BPLSettingFileName);
+	if(!FileSystem.rename(BPLSettingTempFileName, BPLSettingFileName)){
+		DBG_PRINTF("error replacing configuration file\n");
+	}
 }
 
 
