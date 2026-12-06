@@ -5,6 +5,7 @@
 #include "TimeKeeper.h"
 #include "TempControl.h"
 #include "QuietPhase.h"
+#include "TimeZoneRule.h"
 
 extern QuietPhase appliedQuietPhase;
 
@@ -14,8 +15,17 @@ inline bool quietClockTrusted(time_t epoch){
 	return TimeKeeper.isSynchronized() || epoch > QUIET_PLAUSIBLE_EPOCH;
 }
 
+inline int32_t quietUtcOffset(time_t epoch){
+#ifdef LOCAL_TIME_ZONE
+	static TimeZoneRule rule;
+	static bool parsed = parseTimeZoneRule(LOCAL_TIME_ZONE, rule);
+	if(parsed) return timeZoneOffsetAt(rule, epoch);
+#endif
+	return TimeKeeper.getTimezoneOffset();
+}
+
 inline uint32_t quietLocalSecondsOfDay(time_t epoch){
-	int32_t local = (int32_t)(epoch % 86400) + TimeKeeper.getTimezoneOffset() % 86400;
+	int32_t local = (int32_t)(epoch % 86400) + quietUtcOffset(epoch) % 86400;
 	return (uint32_t)((local + 86400) % 86400);
 }
 

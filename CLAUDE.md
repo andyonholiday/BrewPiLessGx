@@ -37,7 +37,7 @@ pio device monitor
 | `LOLIN_D32_Pro` | ESP32-WROVER (D32 Pro) | 320x240 ILI9341 + XPT2046 touch | LovyanGFX |
 | `ESP32_debug` | ESP32 | 240x320 | LovyanGFX + debug flags |
 
-Key build flags: `SKIN320240`, `SKIN480320`, `SKIN320170` select built-in skins per screen size. `HOMEKIT_ENABLED`, `EnableOTASupport`, `EnableColorLED`, `SupportBTHomeSensor` toggle features.
+Key build flags: `SKIN320240`, `SKIN480320`, `SKIN320170` select built-in skins per screen size. `HOMEKIT_ENABLED`, `EnableOTASupport`, `EnableColorLED`, `SupportBTHomeSensor` toggle features. `LOCAL_TIME_ZONE` (a POSIX TZ rule, e.g. `"AEST-10AEDT,M10.1.0,M4.1.0/3"`) sets the local time that quiet hours follow, including daylight saving; without it, quiet hours use the timezone offset a browser posts to `/time`.
 
 ## Architecture
 
