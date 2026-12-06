@@ -101,8 +101,7 @@ size_t dataSprintf(char *buffer,const char *format,const char* invalid)
 				*(buffer+d)= brewPi.getMode();
 				d++;
 			}else if(ch == 's'){
-				*(buffer+d)= '0' + brewPi.getState();
-				d++;
+				d += sprintInt(buffer+d, brewPi.getState());
 			}else if(ch == 'H'){
 				strcpy(buffer+d,theSettings.systemConfiguration()->hostnetworkname);
 				d += strlen(theSettings.systemConfiguration()->hostnetworkname);
