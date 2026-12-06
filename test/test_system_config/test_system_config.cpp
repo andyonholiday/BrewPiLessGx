@@ -109,6 +109,32 @@ void test_text_where_a_string_belongs_must_be_a_string(void){
 	assertRejectedAndUntouched("{\"name\":\"keezer\",\"user\":\"brewer\",\"pass\":\"secret\",\"wifi\":3,\"title\":null}");
 }
 
+void test_secured_hotspot_needs_a_password_of_eight_characters(void){
+	assertRejectedAndUntouched("{\"name\":\"keezer\",\"user\":\"brewer\",\"pass\":\"1234567\",\"wifi\":3,\"eap\":1}");
+	assertRejectedAndUntouched("{\"name\":\"keezer\",\"user\":\"brewer\",\"pass\":\"1234567\",\"wifi\":3,\"eap\":\"1\"}");
+
+	SystemConfiguration cfg = current();
+	TEST_ASSERT_TRUE(applySystemConfigurationJson(
+		"{\"name\":\"keezer\",\"user\":\"brewer\",\"pass\":\"12345678\",\"wifi\":3,\"eap\":1}", cfg));
+	TEST_ASSERT_EQUAL(1, cfg.securedAp);
+}
+
+void test_open_hotspot_allows_a_short_password(void){
+	SystemConfiguration cfg = current();
+	TEST_ASSERT_TRUE(applySystemConfigurationJson(
+		"{\"name\":\"keezer\",\"user\":\"brewer\",\"pass\":\"short\",\"wifi\":3,\"eap\":0}", cfg));
+	TEST_ASSERT_EQUAL_STRING("short", cfg.password);
+}
+
+void test_turning_on_the_hotspot_password_checks_the_stored_password(void){
+	SystemConfiguration cfg = current();
+	strcpy(cfg.password, "short");
+	SystemConfiguration before = cfg;
+	TEST_ASSERT_FALSE(applySystemConfigurationJson(
+		"{\"name\":\"keezer\",\"user\":\"brewer\",\"pass\":\"short\",\"wifi\":3,\"eap\":1}", cfg));
+	TEST_ASSERT_EQUAL_MEMORY(&before, &cfg, sizeof(cfg));
+}
+
 void test_malformed_json_is_rejected(void){
 	assertRejectedAndUntouched("");
 	assertRejectedAndUntouched("{\"name\":");
@@ -188,6 +214,9 @@ int main(void){
 	RUN_TEST(test_missing_required_field_is_rejected);
 	RUN_TEST(test_wifi_mode_out_of_range_is_rejected);
 	RUN_TEST(test_text_where_a_string_belongs_must_be_a_string);
+	RUN_TEST(test_secured_hotspot_needs_a_password_of_eight_characters);
+	RUN_TEST(test_open_hotspot_allows_a_short_password);
+	RUN_TEST(test_turning_on_the_hotspot_password_checks_the_stored_password);
 	RUN_TEST(test_malformed_json_is_rejected);
 	RUN_TEST(test_long_text_is_cut_to_fit);
 	RUN_TEST(test_restore_of_downloaded_backup_is_accepted);

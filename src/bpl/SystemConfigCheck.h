@@ -21,6 +21,8 @@
 
 #define SYSCFG_WIFI_MODE_MIN 1
 #define SYSCFG_WIFI_MODE_MAX 3
+// WiFiSetup starts the hotspot without a password when the password is shorter than this
+#define SYSCFG_HOTSPOT_PASSWORD_MIN 8
 
 inline bool syscfgTextTerminated(const char *text, size_t size){
 	return memchr(text, '\0', size) != NULL;
@@ -78,6 +80,7 @@ inline bool applySystemConfigurationJson(const char *json, SystemConfiguration &
 	if(!syscfgTextPresent(next.hostnetworkname, sizeof(next.hostnetworkname))) return false;
 	if(!syscfgTextPresent(next.username, sizeof(next.username))) return false;
 	if(!syscfgTextPresent(next.password, sizeof(next.password))) return false;
+	if(next.securedAp && strlen(next.password) < SYSCFG_HOTSPOT_PASSWORD_MIN) return false;
 
 	cfg = next;
 	return true;
