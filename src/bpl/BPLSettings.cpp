@@ -291,8 +291,8 @@ String BPLSettings::jsonSystemConfiguration(void){
     root[KeySecuredAP] = syscfg->securedAp;
 	root[KeyBrightness] = syscfg->brightness;
 
-#if ESP32Graphics
 	JsonArray skins = root.createNestedArray(KeyEmbeddedSkins);
+#if ESP32Graphics
 	for(int i=0;i<NumberOfEmbeddedSkin;i++){
 		skins.add(getEmbeddedSkinName(i));
 	}
