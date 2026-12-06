@@ -93,6 +93,7 @@ extern "C" {
 #endif
 
 #include "QuietHours.h"
+#include "RoutePolicy.h"
 
 #if SupportTiltHydrometer
 #include "BleTiltListener.h"
@@ -282,7 +283,17 @@ void capStatusReport(void);
 #endif
 // bpl.cfg holds the web login and WiFi password in plain text.
 static bool isPrivateFile(const String& path){
-	return path.startsWith("/bpl.cfg") || path.startsWith("/eeprom_");
+	return routeIsPrivateFile(path.c_str());
+}
+
+static bool requireLogin(AsyncWebServerRequest *request){
+	bool isGet = request->method() == HTTP_GET;
+	if(!routeNeedsLogin(request->url().c_str(), isGet, [request](const char *name){ return request->hasParam(name); }))
+		return false;
+	SystemConfiguration *syscfg = theSettings.systemConfiguration();
+	if(request->authenticate(syscfg->username, syscfg->password)) return false;
+	request->requestAuthentication();
+	return true;
 }
 
 class BrewPiWebHandler: public AsyncWebHandler
@@ -529,6 +540,7 @@ public:
 #endif
 
 	void handleRequest(AsyncWebServerRequest *request){
+		if(requireLogin(request)) return;
 		SystemConfiguration *syscfg=theSettings.systemConfiguration();
 
 
@@ -1255,6 +1267,7 @@ class LogHandler:public AsyncWebHandler
 public:
 
 	void handleRequest(AsyncWebServerRequest *request){
+		if(requireLogin(request)) return;
 /*		if( request->url() == IGNORE_MASK_PATH){
 			if(request->hasParam("m")){
 				uint32_t mask= request->getParam("m")->value().toInt();
@@ -1622,6 +1635,7 @@ public:
 	NetworkConfig(){}
 
 	void handleRequest(AsyncWebServerRequest *request){
+		if(requireLogin(request)) return;
 		if(request->url() == WIFI_SCAN_PATH) handleNetworkScan(request);
 		else if(request->url() == WIFI_CONNECT_PATH) handleNetworkConnect(request);
 		else if(request->url() == WIFI_DISC_PATH) handleNetworkDisconnect(request);
@@ -1782,6 +1796,7 @@ public:
 	CoredumpHandler(){}
 
 	void handleRequest(AsyncWebServerRequest *request){
+		if(requireLogin(request)) return;
 
 		const esp_partition_t *pt = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_COREDUMP, "coredump");
 		if (pt == NULL){
