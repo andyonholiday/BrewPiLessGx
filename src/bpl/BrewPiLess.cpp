@@ -95,6 +95,8 @@ extern "C" {
 #include "QuietHours.h"
 #include "RoutePolicy.h"
 
+QuietPhase appliedQuietPhase = QuietPhaseNormal;
+
 #if SupportTiltHydrometer
 #include "BleTiltListener.h"
 #endif
@@ -1969,6 +1971,7 @@ void brewpiLoop(void)
 		oldState = tempControl.getState();
 
 		QuietPhase quiet = currentQuietPhase();
+		appliedQuietPhase = quiet;
 		if(quiet == QuietPhaseHold){
 			tempControl.setState(QUIET_TIME);
 		}else{

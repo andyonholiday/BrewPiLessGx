@@ -14,6 +14,7 @@
 #define KeyPressure "pressure"
 #define KeyMode "mode"
 #define KeyState "state"
+#define KeyQuietPhase "qp"
 #define KeyFridgeHumidity "fridgeHumidity"
 #define KeyRoomHumidity "roomHumidity"
 #define KeyWirelessHydrometerRssi "hydrometerRssi"

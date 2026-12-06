@@ -7,6 +7,7 @@
 #include "BrewPiProxy.h"
 #include "ExternalData.h"
 #include "BPLSettings.h"
+#include "QuietHours.h"
 #if SupportPressureTransducer
 #include "PressureMonitor.h"
 #endif
@@ -191,6 +192,7 @@ size_t nonNullJson(char* buffer,size_t size)
 
 
 	root[KeyState] = state;
+	root[KeyQuietPhase] = (int)appliedQuietPhase;
 
 	if(IS_FLOAT_TEMP_VALID(beerTemp)) root[KeyBeerTemp] = beerTemp;
 	if(IS_FLOAT_TEMP_VALID(beerSet)) root[KeyBeerSet] = beerSet;

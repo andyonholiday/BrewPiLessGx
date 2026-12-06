@@ -6,6 +6,8 @@
 #include "TempControl.h"
 #include "QuietPhase.h"
 
+extern QuietPhase appliedQuietPhase;
+
 #define QUIET_PLAUSIBLE_EPOCH 1546265623
 
 inline bool quietClockTrusted(time_t epoch){
