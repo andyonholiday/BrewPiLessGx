@@ -2217,6 +2217,7 @@ void setup(void){
 	externalDataHandler.loadConfig();
 
 	ws.onEvent(onWsEvent);
+	ws.setAuthentication(theSettings.systemConfiguration()->username, theSettings.systemConfiguration()->password);
 	webServer->addHandler(&ws);
 	webServer->addHandler(&logHandler);
 	webServer->addHandler(&externalDataHandler);
